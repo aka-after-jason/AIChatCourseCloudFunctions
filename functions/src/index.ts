@@ -48,3 +48,36 @@ export const generateOpenAIText = onCall(
 
     return chat;
 });
+
+export const generateOpenAIImage = onCall(
+    {secrets: [OPENAIKEY]},
+    async (request) => {
+        const input = request.data.input;
+
+        if(!input) {
+            throw new HttpsError('invalid-argument', 'No input provided in the request');
+        }
+
+        const query: OpenAI.Images.ImageGenerateParams = {
+            prompt: input,
+            model: "gpt-image-1",
+            n: 1,
+            quality: "low",
+            size: "1024x1024"
+        }
+
+        const openai = new OpenAI({
+            apiKey: OPENAIKEY.value()
+        })
+
+        const response = await openai.images.generate(query);
+
+        if (!response.data || response.data.length === 0 || !response.data[0]?.b64_json) {
+            logger.error("Failed to generate image or missing response data");
+            throw new HttpsError('data-loss', 'Invalid image generation response from OpenAI');
+        }
+
+        const b64Json = response.data[0].b64_json;
+
+        return b64Json;
+});
